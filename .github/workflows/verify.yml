@@ -1,0 +1,30 @@
+name: Verify one-liner
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Run the entry program
+        run: MAKEFUN_OUTPUT_DIR="$RUNNER_TEMP/out" python3 main.py
+      - name: Check the entry file
+        run: |
+          python3 - <<'PY'
+          import os
+          path = os.path.join(os.environ["RUNNER_TEMP"], "out", "entry.txt")
+          data = open(path, encoding="utf-8").read()
+          assert data.endswith("\n"), "entry must end with a newline"
+          lines = data.split("\n")
+          assert len(lines) == 2 and lines[1] == "", "entry must be exactly one line"
+          line = lines[0]
+          assert 1 <= len(line) <= 199, f"line length {len(line)} out of range"
+          print(f"length: {len(line)} / 199")
+          print(f"content: {line}")
+          PY
